@@ -178,3 +178,27 @@ router.put("/:id", async (req, res) => {
     res.status(500).json({ error: "Failed to update recipe."})
   }
 })
+
+// Delete a recipe
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+
+    const existing = await prisma.recipe.findUnique({
+      where: { id: parseInt(id) }
+    })
+
+    if (!existing) {
+      return res.status(404).json({ error: "Recipe not found" })
+    }
+
+    await prisma.recipe.delete({
+      where: { id: parseInt(id) }
+    })
+
+    res.json({ message: "Recipe deleted successfully."})
+  } catch (error) {
+    console.error("Error deleting recipe:", error)
+    res.status(500).json({ error: "Failed to delete recipe."})
+  }
+})
