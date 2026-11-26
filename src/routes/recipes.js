@@ -10,6 +10,7 @@ router.post("/", async (req, res) => {
       title,
       description,
       ingredients,
+      instructions,
       cookTime,
       servings,
       category,
@@ -30,11 +31,9 @@ router.post("/", async (req, res) => {
     });
 
     if (!user) {
-      return res
-        .status(404)
-        .json({
-          error: "User not found. Cannot create recipe without a valid user.",
-        });
+      return res.status(404).json({
+        error: "User not found. Cannot create recipe without a valid user.",
+      });
     }
 
     const recipe = await prisma.recipe.create({
@@ -79,7 +78,7 @@ router.get("/", async (req, res) => {
 
     if (search) {
       where.title = {
-        contains: "search",
+        contains: search,
         mode: "insensitive",
       };
     }
@@ -142,15 +141,24 @@ router.get("/:id", async (req, res) => {
 // Update a recipe
 router.put("/:id", async (req, res) => {
   try {
-    const { id } = req.params
-    const { title, description, ingredients, instructions, cookTime, servings, category, imageUrl } = req.body;
+    const { id } = req.params;
+    const {
+      title,
+      description,
+      ingredients,
+      instructions,
+      cookTime,
+      servings,
+      category,
+      imageUrl,
+    } = req.body;
 
     const existing = await prisma.recipe.findUnique({
-      where: { id: parseInt(id) }
-    })
+      where: { id: parseInt(id) },
+    });
 
     if (!existing) {
-      return res.status(404).json({ error: "Recipe not found." })
+      return res.status(404).json({ error: "Recipe not found." });
     }
 
     const updated = await prisma.recipe.update({
@@ -167,38 +175,40 @@ router.put("/:id", async (req, res) => {
       },
       include: {
         user: {
-          select: { id: true, name: true }
-        }
-      }
-    })
+          select: { id: true, name: true },
+        },
+      },
+    });
 
-    res.json(updated)
+    res.json(updated);
   } catch (error) {
-    console.error("Error updating recipe:", error)
-    res.status(500).json({ error: "Failed to update recipe."})
+    console.error("Error updating recipe:", error);
+    res.status(500).json({ error: "Failed to update recipe." });
   }
-})
+});
 
 // Delete a recipe
 router.delete("/:id", async (req, res) => {
   try {
-    const { id } = req.params
+    const { id } = req.params;
 
     const existing = await prisma.recipe.findUnique({
-      where: { id: parseInt(id) }
-    })
+      where: { id: parseInt(id) },
+    });
 
     if (!existing) {
-      return res.status(404).json({ error: "Recipe not found" })
+      return res.status(404).json({ error: "Recipe not found" });
     }
 
     await prisma.recipe.delete({
-      where: { id: parseInt(id) }
-    })
+      where: { id: parseInt(id) },
+    });
 
-    res.json({ message: "Recipe deleted successfully."})
+    res.json({ message: "Recipe deleted successfully." });
   } catch (error) {
-    console.error("Error deleting recipe:", error)
-    res.status(500).json({ error: "Failed to delete recipe."})
+    console.error("Error deleting recipe:", error);
+    res.status(500).json({ error: "Failed to delete recipe." });
   }
-})
+});
+
+module.exports = router;

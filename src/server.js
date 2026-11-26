@@ -14,7 +14,7 @@ app.use(express.json())
 
 // Routes
 app.use("/api/users", userRoutes)
-// app.use("/api/recipes", recipeRoutes)
+app.use("/api/recipes", recipeRoutes)
 
 // Health Check
 app.get("/", (req, res) => {
