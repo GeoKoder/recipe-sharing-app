@@ -26,58 +26,62 @@ router.post("/", async (req, res) => {
 
     // Verify the user exists
     const user = await prisma.user.findUnique({
-        where: { id: parseInt(userId) },
-    })
+      where: { id: parseInt(userId) },
+    });
 
     if (!user) {
-        return res.status(404).json({ error: "User not found. Cannot create recipe without a valid user." })
+      return res
+        .status(404)
+        .json({
+          error: "User not found. Cannot create recipe without a valid user.",
+        });
     }
 
     const recipe = await prisma.recipe.create({
-        data: {
-            title,
-            description,
-            ingredients,
-            instructions,
-            cookTime: parseInt(cookTime),
-            servings: servings ? parseInt(servings) : 4,
-            category,
-            imageUrl,
-            userId: parseInt(userId),
+      data: {
+        title,
+        description,
+        ingredients,
+        instructions,
+        cookTime: parseInt(cookTime),
+        servings: servings ? parseInt(servings) : 4,
+        category,
+        imageUrl,
+        userId: parseInt(userId),
+      },
+      include: {
+        user: {
+          select: { id: true, name: true },
         },
-        include: {
-            user: {
-                select: { id: true, name: true }
-            }
-        }
-    })
+      },
+    });
 
-    res.status(201).json(recipe)
+    res.status(201).json(recipe);
   } catch (error) {
-    console.error("Error creating recipe:", error)
-    res.status(500).json({ error: "Failed to create recipe." })
+    console.error("Error creating recipe:", error);
+    res.status(500).json({ error: "Failed to create recipe." });
   }
 });
 
 // List all recipes with filtering, search, and pagination
 router.get("/", async (req, res) => {
   try {
-    const { category, search, page = 1, limit = 10 } = req.query
-    const pageNum = parseInt(page)
-    const limitNum = parseInt(limit)
-    const skip = (pageNum - 1) * limitNum
+    const { category, search, page = 1, limit = 10 } = req.query;
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const skip = (pageNum - 1) * limitNum;
 
-    const where = {}
+    const where = {};
 
     if (category) {
-      where.category = category
+      where.category = category;
     }
 
     if (search) {
       where.title = {
         contains: "search",
-        mode: "insensitive"
-      }
+        mode: "insensitive",
+      };
     }
 
     const [recipes, total] = await Promise.all([
@@ -88,12 +92,12 @@ router.get("/", async (req, res) => {
         orderBy: { createdAt: "desc" },
         include: {
           user: {
-            select: { id: true, name: true }
-          }
-        }
+            select: { id: true, name: true },
+          },
+        },
       }),
-      prisma.recipe.count({ where })
-    ])
+      prisma.recipe.count({ where }),
+    ]);
 
     res.json({
       recipes,
@@ -101,36 +105,76 @@ router.get("/", async (req, res) => {
         page: pageNum,
         limit: limitNum,
         total,
-        totalPages: Math.ceil(total / limitNum)
-      }
-    })
+        totalPages: Math.ceil(total / limitNum),
+      },
+    });
   } catch (error) {
-    console.error("Error fetching recipes:", error)
-    res.status(500).json({ error: "Failed to fetch recipes." })
+    console.error("Error fetching recipes:", error);
+    res.status(500).json({ error: "Failed to fetch recipes." });
   }
-})
+});
 
 // Get a single recipe with its user
 router.get("/:id", async (req, res) => {
   try {
-    const { id } = req.params
+    const { id } = req.params;
 
     const recipe = await prisma.recipe.findUnique({
       where: { id: parseInt(id) },
       include: {
         user: {
-          select: { id: true, name: true, bio: true }
+          select: { id: true, name: true, bio: true },
+        },
+      },
+    });
+
+    if (!recipe) {
+      return res.status(404).json({ error: "Recipe not found." });
+    }
+
+    res.json(recipe);
+  } catch (error) {
+    console.error("Error fetching recipe:", error);
+    res.status(500).json({ error: "Failed to fetch recipe." });
+  }
+});
+
+// Update a recipe
+router.put("/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+    const { title, description, ingredients, instructions, cookTime, servings, category, imageUrl } = req.body;
+
+    const existing = await prisma.recipe.findUnique({
+      where: { id: parseInt(id) }
+    })
+
+    if (!existing) {
+      return res.status(404).json({ error: "Recipe not found." })
+    }
+
+    const updated = await prisma.recipe.update({
+      where: { id: parseInt(id) },
+      data: {
+        ...(title && { title }),
+        ...(description !== undefined && { description }),
+        ...(ingredients && { ingredients }),
+        ...(instructions && { instructions }),
+        ...(cookTime && { cookTime: parseInt(cookTime) }),
+        ...(servings && { servings: parseInt(servings) }),
+        ...(category !== undefined && { category }),
+        ...(imageUrl !== undefined && { imageUrl }),
+      },
+      include: {
+        user: {
+          select: { id: true, name: true }
         }
       }
     })
 
-    if (!recipe) {
-      return res.status(404).json({ error: "Recipe not found." })
-    }
-
-    res.json(recipe)
+    res.json(updated)
   } catch (error) {
-    console.error("Error fetching recipe:", error)
-    res.status(500).json({ error: "Failed to fetch recipe." })
+    console.error("Error updating recipe:", error)
+    res.status(500).json({ error: "Failed to update recipe."})
   }
 })
